@@ -1,7 +1,247 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Return to Mud Fork</title><script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script><style>body{margin:0;font:15px system-ui}#panel{position:fixed;z-index:5;top:12px;left:12px;background:#fffef5ee;padding:12px;border-radius:8px;max-width:310px}button{padding:8px;margin:3px;cursor:pointer}small{display:block}</style><script>
-AFRAME.registerComponent('walk',{init(){this.axes={};this.keys={};window.addEventListener('keydown',e=>this.keys[e.code]=true);window.addEventListener('keyup',e=>this.keys[e.code]=false);this.el.sceneEl.addEventListener('exit-vr',()=>this.axes={});},tick(t,dt){let x=0,z=0;const scene=this.el.sceneEl;for(const c of scene.querySelectorAll('[tracked-controls]')){const g=c.components['tracked-controls']?.controller?.gamepad;if(g){let a=g.axes; x+=a[2]||a[0]||0;z+=a[3]||a[1]||0;}} if(scene.is('vr-mode')){if(Math.abs(x)<.18)x=0;if(Math.abs(z)<.18)z=0;}else{x=0;z=0;} x+=(this.keys.KeyD?1:0)-(this.keys.KeyA?1:0);z+=(this.keys.KeyS?1:0)-(this.keys.KeyW?1:0);if(!x&&!z)return;let d=new THREE.Vector3();scene.camera.getWorldDirection(d);d.y=0;d.normalize();let r=new THREE.Vector3(-d.z,0,d.x);let v=r.multiplyScalar(x).addScaledVector(d,-z);if(v.length()>1)v.normalize();v.multiplyScalar(Math.min(dt,50)*.001*1.5);let p=this.el.object3D.position;let nx=p.x+v.x,nz=p.z+v.z;function blocked(x,z){return (window.obstacles||[]).some(o=>Math.abs(x-o.x)<o.w/2+.14&&Math.abs(z-o.z)<o.d/2+.14)}if(!blocked(nx,p.z))p.x=nx;if(!blocked(p.x,nz))p.z=nz;}});
-</script></head><body><div id="panel"><b>Return to Mud Fork — prototype 01</b><br><button onclick="build(false)">Before remodel</button><button onclick="build(true)">After remodel</button><button onclick="resetView()">Return to porch</button><small id="era"></small><small>Desktop: WASD + drag to look. Quest: Enter VR, left thumbstick to move. Doorways are open for this test.</small></div><a-scene background="color: #b8cde0" xr-mode-ui="enabled: true" renderer="antialias: true" ><a-entity light="type: ambient; intensity: 0.85"></a-entity><a-entity light="type: directional; intensity: 0.65" position="-3 9 5"></a-entity><a-plane rotation="-90 0 0" width="100" height="100" color="#8b9c76" position="0 -0.04 0"></a-plane><a-entity id="house"></a-entity><a-entity id="rig" walk position="0 0 5.4"><a-camera position="0 1.65 0" wasd-controls="enabled:false" look-controls></a-camera><a-entity oculus-touch-controls="hand: left"></a-entity><a-entity oculus-touch-controls="hand: right"></a-entity></a-entity></a-scene><script>
-const F=.3048,W=38,D=29,H=8;let root=document.getElementById('house');window.obstacles=[];function box(x,z,w,d,h,y,color,solid=false){let e=document.createElement('a-box');e.setAttribute('position',`${(x-W/2)*F} ${y*F} ${(z-D/2)*F}`);e.setAttribute('width',w*F);e.setAttribute('depth',d*F);e.setAttribute('height',h*F);e.setAttribute('color',color);root.append(e);if(solid)obstacles.push({x:(x-W/2)*F,z:(z-D/2)*F,w:w*F,d:d*F});return e}function wall(x1,z1,x2,z2,holes=[],color='#e5dfd2'){let horiz=z1===z2,L=horiz?x2-x1:z2-z1;let cur=0;function seg(a,b,y,h,solid){if(b<=a)return;let m=(a+b)/2;box(horiz?x1+m:x1,horiz?z1:z1+m,horiz?b-a:.4,horiz?.4:b-a,h,y+h/2,color,solid)}for(let [a,b,kind] of holes.sort((a,b)=>a[0]-b[0])){seg(cur,a,0,H,true);if(kind==='window'){seg(a,b,0,3,true);seg(a,b,6,2,false);let m=(a+b)/2;box(horiz?x1+m:x1,horiz?z1:z1+m,horiz?b-a:.08,horiz?.08:b-a,3,4.5,'#b5d9e5');}else seg(a,b,6.8,1.2,false);cur=b;}seg(cur,L,0,H,true)}function label(x,z,t){let e=document.createElement('a-text');e.setAttribute('value',t);e.setAttribute('align','center');e.setAttribute('color','#403a32');e.setAttribute('width',4);e.setAttribute('position',`${(x-W/2)*F} .015 ${(z-D/2)*F}`);e.setAttribute('rotation','-90 0 0');root.append(e)}function resetView(){document.getElementById('rig').object3D.position.set(0,0,5.3)}function build(after){root.replaceChildren();window.obstacles=[];document.getElementById('era').textContent=after?'Summer 1984 – January 1985':'Before summer 1984';box(19,14.5,38,29,.3,-.15,'#b9aa91');box(19,32.5,38,7,.3,-.15,'#a9a69d');wall(0,0,38,0,after?[[16,19,'door'],[28,31,'door']]:[[28,31,'door']]);wall(0,29,38,29,[[5,10,'window'],[17,20,'door'],[27,32,'window']]);wall(0,0,0,29,[[10,14,'window'],[18,21,'door']]);wall(38,0,38,29,[[3,6,'window'],[12,16,'window'],[22,26,'window']]);box(19,14.5,38.4,29.4,.2,8.1,'#f3f1e9');box(19,32.5,38.5,7.3,.25,7.5,'#a6a39b');for(let x of [0,12,25,38])box(x,36,.45,.45,7.4,3.7,'#ffffff',true);wall(3,36,38,36,[],'#f3f0e5'); // replace full height porch wall with half wall
-let porchWall=root.lastElementChild;porchWall.setAttribute('height',2.8*F);porchWall.setAttribute('position',`${(20.5-19)*F} ${1.4*F} ${(36-14.5)*F}`);
-if(!after){wall(0,6,38,6,[[8,11,'door'],[23,26,'door']]);wall(19,0,19,6);wall(25,6,25,12);wall(19,12,38,12,[[14,17,'door']]);wall(19,12,19,20,[[2,5,'door']]);wall(19,20,38,20);wall(19,20,19,29,[[6,9,'door']]);box(20,23,2,6,8,4,'#ded8cb',true);let pole=document.createElement('a-cylinder');pole.setAttribute('radius',.065);pole.setAttribute('height',H*F);pole.setAttribute('position',`${(10-19)*F} ${H*F/2} ${(10-14.5)*F}`);pole.setAttribute('color','#46784a');root.append(pole);box(36.5,13,2,2,2.5,1.25,'#887060',true).setAttribute('rotation','0 45 0');label(9,3,'Storage');label(29,3,'Laundry');label(11,9,'Kitchen');label(31,9,'Bath');label(10,17,'Dining');label(29,16,'Shared bedroom');label(10,25,'Living room');label(30,25,'Parents bedroom');}else{wall(16,0,16,12,[[8,11,'door']]);wall(20,0,20,12,[[1,4,'door'],[8,11,'door']]);wall(20,6,38,6);wall(0,12,16,12);wall(20,12,38,12);wall(19,12,19,20,[[5,8,'door']]);wall(19,20,38,20);wall(19,20,19,29,[[6,9,'door']]);box(20,23,2,6,8,4,'#ded8cb',true);label(8,6,'Parents bedroom');label(18,6,'Hall');label(29,3,'Laundry');label(29,9,'Bath');label(9,16,'Kitchen / dining');label(29,16,'Bedroom');label(9,25,'Living room');label(29,25,'Bedroom');}resetView()}
-window.addEventListener('load',()=>build(false));</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Return to Mud Fork — Walk-through</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f4ed;background:#233647}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}#view{display:block;width:100vw;height:100dvh;touch-action:none;outline:none;background:#b5ccdb}
+.panel{position:fixed;top:16px;left:16px;max-width:min(330px,calc(100vw - 32px));background:#172837ed;border:1px solid #c6d8df3b;border-radius:14px;padding:16px;box-shadow:0 8px 25px #17283740;backdrop-filter:blur(12px)}
+.kicker{font-size:10px;letter-spacing:.14em;color:#b2c6ca;font-weight:700;text-transform:uppercase}.title{font-size:22px;font-weight:700;letter-spacing:-.04em;line-height:1.13;margin:4px 0 13px}.era{display:flex;gap:5px;padding:4px;background:#0c1a26;border-radius:9px}
+button{font:inherit;cursor:pointer;min-height:41px;border:1px solid #8da7b65a;color:#f4f1e8;background:#304759;border-radius:7px;padding:8px 10px;font-size:12px;font-weight:650}
+button:focus-visible{outline:3px solid #f4d69b;outline-offset:2px}button:hover{background:#405b6c}button.active{background:#e9e1d0;color:#263541;border-color:#e9e1d0}
+.era button{flex:1;line-height:1.1;min-height:40px}.location{font-size:11px;color:#ced9da;margin:13px 0 6px;display:flex;align-items:center;gap:6px}.dot{height:7px;width:7px;background:#a6ccac;border-radius:99px;display:inline-block}
+.actions{display:flex;gap:6px}.actions button{flex:1}.vr{background:#e9c98a;color:#253443;border:none;width:100%;font-size:14px;margin-top:10px;min-height:45px}.vr:hover{background:#f3deaf}.vr:disabled{opacity:.65;cursor:default}
+.help{font-size:11px;line-height:1.45;color:#c1d0d4;margin:9px 0 0}.note{font-size:10px;color:#9aafb6;margin:9px 0 0;line-height:1.4}.hidden{display:none!important}
+#mapPanel{position:fixed;right:16px;top:16px;width:220px;padding:10px;background:#172837e6;border:1px solid #b8cbda4a;border-radius:13px;color:#e4edf0}.mapHeader{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;margin:0 0 5px}#map{display:block;background:#1b344a;border-radius:7px;width:198px;height:189px}#mapToggle{font-size:11px;padding:4px 7px;min-height:26px}
+#hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:100px;background:#172837cf;font-size:12px;color:#f4f3ed;pointer-events:none;text-align:center;max-width:90vw;white-space:nowrap}
+#touch{position:fixed;bottom:16px;right:16px;display:none;width:145px;grid-template-columns:repeat(3,45px);gap:5px;touch-action:none}
+#touch button{font-size:20px;padding:0;touch-action:none;background:#172837d9}#touch button:nth-child(1){grid-column:2}#touch button:nth-child(2){grid-column:1}#touch button:nth-child(3){grid-column:2}#touch button:nth-child(4){grid-column:3}
+@media(max-width:720px){#mapPanel{display:none}.panel{top:8px;left:8px;max-width:270px;padding:11px}.title{font-size:19px}.actions button{padding:6px}.note{display:none}#hint{bottom:6px;white-space:normal}}@media(pointer:coarse){#touch{display:grid}#hint{left:10px;transform:none;max-width:calc(100vw - 180px);bottom:15px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Interactive 3D walk-through"></canvas>
+<section class="panel" aria-label="Walk-through controls">
+<div class="kicker">A childhood home reconstruction</div>
+<div class="title">Return to Mud Fork<br>— 1984</div>
+<div class="era"><button id="before" class="active">Before remodel</button><button id="after">After remodel</button></div>
+<div class="location"><span class="dot"></span><span id="location">Front porch</span></div>
+<div class="actions"><button id="porch">Go to porch</button><button id="outside">View house</button></div>
+<button id="vr" class="vr" disabled>Checking VR…</button>
+<div id="vrstatus" class="help">Desktop: WASD or arrow keys to walk. Drag to look.</div>
+<div class="note">Layout draft. Dimensions, finishes and concealed utility spaces remain provisional.</div>
+</section>
+<section id="mapPanel"><div class="mapHeader"><span>Floor plan</span><button id="mapToggle">Hide</button></div><canvas id="map" width="396" height="378"></canvas></section>
+<div id="hint">Walk through the open front doorway</div>
+<div id="touch" aria-label="Touch movement"><button data-key="KeyW">▲</button><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div>
+<script>
+"use strict";
+const canvas=document.getElementById('view'), gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,xrCompatible:true});
+if(!gl){document.getElementById('hint').textContent='This browser could not start WebGL. Try Chrome or the Quest browser.';throw new Error('WebGL unavailable')}
+const F=.3048,W=38,D=29,H=8,BASE=2.05,RADIUS=.145;
+const REARROOM=3.15,UTILITY=6, BATHEND=12,ARCH=20,LEFT=18.5,RIGHT=23.5,BATHX=27,BEDX=22;
+const P={white:'#eee9da',siding:'#edede3',trim:'#fcf9e9',wall:'#d9d2c4',panel:'#976c4b',carpet:'#777663',bed:'#b1a390',linoleum:'#d9cbb0',concrete:'#aba9a0',foundation:'#94928b',roof:'#ac8064',roofEdge:'#725b4d',grass:'#87946e',pole:'#41804d',wood:'#987451',brick:'#a57660',glass:'#b3cbd2'};
+let after=false,mesh=[],obstacles=[],lines=[],mapRects=[],vcount=0,buffer=gl.createBuffer();
+let position=[0,BASE*F,0], yaw=0,pitch=0, lastTime=0, session=null, ref=null, xrFloor=true, snapReady=true, keys=new Set(), mapShown=true, touchSet=new Set(), lastLocation='';
+const color=c=>{const h=c.replace('#','');return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
+function normal(a,b,c){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];let d=Math.hypot(...n)||1;return n.map(x=>x/d)}
+function vertex(p,n,c){mesh.push((p[0]-W/2)*F,p[1]*F,(p[2]-D/2)*F,...n,...c)}
+function tri(a,b,c,col,n=null){n=n||normal(a,b,c);let rgb=typeof col==='string'?color(col):col;vertex(a,n,rgb);vertex(b,n,rgb);vertex(c,n,rgb)}
+function quad(a,b,c,d,col,n=null){let N=n||normal(a,b,c);tri(a,b,c,col,N);tri(a,c,d,col,N)}
+function cub(x1,y1,z1,x2,y2,z2,c,faces=null){if(x2<=x1||y2<=y1||z2<=z1)return;
+ let a=[x1,y1,z1],b=[x2,y1,z1],cc=[x2,y1,z2],d=[x1,y1,z2],e=[x1,y2,z1],f=[x2,y2,z1],g=[x2,y2,z2],h=[x1,y2,z2];
+ let fc=faces||{};
+ quad(a,b,f,e,fc.back||c,[0,0,-1]);quad(d,h,g,cc,fc.front||c,[0,0,1]);quad(a,e,h,d,fc.left||c,[-1,0,0]);quad(b,cc,g,f,fc.right||c,[1,0,0]);quad(e,f,g,h,fc.top||c,[0,1,0]);quad(a,d,cc,b,fc.bottom||c,[0,-1,0]);
+}
+function block(x1,z1,x2,z2,label=''){obstacles.push({x1,z1,x2,z2,label})}
+function planLine(x1,z1,x2,z2){lines.push({x1,z1,x2,z2})}
+function wall(x1,z1,x2,z2,open=[],opts={}){
+ const horiz=z1===z2,len=horiz?x2-x1:z2-z1,T=opts.thickness||.36,base=BASE, top=BASE+H;
+ const outer=opts.exterior, faces=opts.faces||null, col=outer?P.siding:(opts.color||P.wall);
+ function solid(a,b,y1,y2,collide=false){
+   if(b-a<.0001||y2<=y1)return;let X1=horiz?x1+a:x1-T/2, X2=horiz?x1+b:x1+T/2, Z1=horiz?z1-T/2:z1+a,Z2=horiz?z1+T/2:z1+b;
+   cub(X1,y1,Z1,X2,y2,Z2,col,faces);
+   if(collide){block(X1,Z1,X2,Z2,'wall');planLine(horiz?x1+a:x1,horiz?z1:z1+a,horiz?x1+b:x1,horiz?z1:z1+b)}
+   if(outer){
+    const side=opts.side, step=.45;for(let y=base+.4;y<top;y+=step){if(y<=y1+.06||y>=y2-.06)continue;
+     if(side==='front')cub(X1,y,Z2,X2,y+.022,Z2+.025,'#c3c6bd');
+     if(side==='rear')cub(X1,y,Z1-.025,X2,y+.022,Z1,'#c3c6bd');
+     if(side==='left')cub(X1-.025,y,Z1,X1,y+.022,Z2,'#c3c6bd');
+     if(side==='right')cub(X2,y,Z1,X2+.025,y+.022,Z2,'#c3c6bd');
+    }
+   }
+ }
+ function around(a,b,kind){
+   const low=kind==='window'?base+2.65:base, high=kind==='window'?base+6.15:base+6.8;
+   if(kind==='window')solid(a,b,base,low,true);
+   solid(a,b,high,top,false);
+   let l=horiz?x1+a:x1,r=horiz?x1+b:x1,front=horiz?z1:z1+a,back=horiz?z1:z1+b;
+   const trim=.12,m=T/2+.07;
+   if(horiz){
+     cub(l-trim,low-trim,front-m,l,high+trim,front+m,P.trim);cub(r,low-trim,front-m,r+trim,high+trim,front+m,P.trim);
+     cub(l,high,front-m,r,high+trim,front+m,P.trim);
+     if(kind==='window'){cub(l,low-trim,front-m,r,low,front+m,P.trim);cub((l+r)/2-.045,low,front-.06,(l+r)/2+.045,high,front+.06,P.trim);cub(l,(low+high)/2-.045,front-.06,r,(low+high)/2+.045,front+.06,P.trim)}
+   }else{
+     cub(l-m,low-trim,front-trim,l+m,high+trim,front,P.trim);cub(r-m,low-trim,back,r+m,high+trim,back+trim,P.trim);cub(l-m,high,front,r+m,high+trim,back,P.trim);
+   }
+ }
+ let cursor=0;for(let [a,b,kind] of [...open].sort((u,v)=>u[0]-v[0])){solid(cursor,a,base,top,true);around(a,b,kind);cursor=b}solid(cursor,len,base,top,true);
+}
+function roomRect(x1,z1,x2,z2,col,label){cub(x1,BASE-.035,z1,x2,BASE+.018,z2,col);mapRects.push({x1,z1,x2,z2,col,label})}
+function cyl(x,z,y1,y2,r,c,N=16){for(let i=0;i<N;i++){let a=2*Math.PI*i/N,b=2*Math.PI*(i+1)/N, A=[x+Math.cos(a)*r,y1,z+Math.sin(a)*r],B=[x+Math.cos(b)*r,y1,z+Math.sin(b)*r],C=[B[0],y2,B[2]],E=[A[0],y2,A[2]];quad(A,B,C,E,c,[Math.cos((a+b)/2),0,Math.sin((a+b)/2)]);tri([x,y2,z],E,C,c,[0,1,0])}}
+function arch(){
+ const A=2.5,B=18.8,Z=ARCH,T=.36,base=BASE;
+ wall(0,Z,A,Z,[],{color:P.panel});wall(B,Z,BEDX,Z,[],{color:P.panel});
+ function height(x){const radius=1.05,lower=5.88;if(x<A+radius)return lower+Math.sqrt(Math.max(0,radius*radius-(x-A-radius)**2));if(x>B-radius)return lower+Math.sqrt(Math.max(0,radius*radius-(x-B+radius)**2));return lower+radius}
+ const n=90;for(let i=0;i<n;i++){let l=A+(B-A)*i/n,r=A+(B-A)*(i+1)/n,yl=base+height(l),yr=base+height(r),t=base+H,zf=Z+T/2,zb=Z-T/2;
+ quad([l,yl,zf],[r,yr,zf],[r,t,zf],[l,t,zf],P.panel,[0,0,1]);
+ quad([r,yr,zb],[l,yl,zb],[l,t,zb],[r,t,zb],P.wall,[0,0,-1]);
+ quad([l,yl,zb],[r,yr,zb],[r,yr,zf],[l,yl,zf],P.trim,[0,-1,0]);
+ }
+}
+function steps(side,min,max,distance=2.4){
+ const count=4,wide=max-min;
+ for(let i=0;i<count;i++){let y=BASE*(i+1)/count, n0=distance*(count-i-1)/count,n1=distance*(count-i)/count;
+ if(side==='left')cub(-n1,0,min,-n0,y,max,P.concrete);
+ else cub(min,0,-n1,max,y,-n0,P.brick)}
+}
+function porch(){
+ cub(0,0,D,W,BASE,36,P.foundation);cub(0,BASE-.08,D,W,BASE+.02,36,P.concrete);
+ function rail(x1,z1,x2,z2){let t=.2;let horiz=z1===z2;cub(horiz?x1:x1-t,BASE,horiz?z1-t:z1,horiz?x2:x1+t,BASE+2.9,horiz?z1+t:z2,P.siding);block(horiz?x1:x1-t,horiz?z1-t:z1,horiz?x2:x1+t,horiz?z1+t:z2,'porch rail');planLine(x1,z1,x2,z2)}
+ rail(0,36,W,36);rail(W,D,W,36);rail(0,D,0,29.7);rail(0,34.4,0,36);
+ for(let x of [0,12.3,25,38]){cub(x-.16,BASE+2.9,35.85,x+.16,BASE+H-.45,36.15,P.trim)}
+ cub(-.35,BASE+H-.56,35.75,W+.35,BASE+H-.38,36.35,P.trim);
+ quad([-.6,BASE+H+.16,D-.15],[W+.6,BASE+H+.16,D-.15],[W+.6,BASE+H-.39,36.6],[-.6,BASE+H-.39,36.6],P.roof,[0,1,.08]);
+ quad([-.6,BASE+H-.39,36.6],[W+.6,BASE+H-.39,36.6],[W+.6,BASE+H-.48,36.6],[-.6,BASE+H-.48,36.6],P.roofEdge,[0,0,1]);
+ // underside
+ quad([-.55,BASE+H-.1,D],[W+.55,BASE+H-.1,D],[W+.55,BASE+H-.49,36.4],[-.55,BASE+H-.49,36.4],P.trim,[0,-1,0]);
+ steps('left',29.7,34.4);steps('left',13,16);
+}
+function roof(){
+ let e=BASE+H+.32,ri=e+4.65,xl=-.8,xr=W+.8,z0=-.8,z1=D+.65,m=D/2;
+ quad([xl,e,z0],[xr,e,z0],[xr,ri,m],[xl,ri,m],P.roof,[0,.951,-.31]);
+ quad([xl,ri,m],[xr,ri,m],[xr,e,z1],[xl,e,z1],P.roof,[0,.951,.31]);
+ tri([0,e,0],[0,ri,m],[0,e,D],P.siding,[-1,0,0]);tri([W,e,0],[W,e,D],[W,ri,m],P.siding,[1,0,0]);
+ for(let x of [xl,xr]){quad([x,e-.15,z0],[x,ri-.15,m],[x,ri+.02,m],[x,e+.02,z0],P.roofEdge,x===xl?[-1,0,0]:[1,0,0]);quad([x,ri-.15,m],[x,e-.15,z1],[x,e+.02,z1],[x,ri+.02,m],P.roofEdge,x===xl?[-1,0,0]:[1,0,0])}
+ for(let j=1;j<22;j++){let t=j/22;let zz=z0+(m-z0)*t,yy=e+(ri-e)*t;cub(xl,yy+.012,zz-.014,xr,yy+.028,zz+.014,'#9b745b');zz=m+(z1-m)*t;yy=ri+(e-ri)*t;cub(xl,yy+.012,zz-.014,xr,yy+.028,zz+.014,'#9b745b')}
+ cub(xl,e-.18,z0-.06,xr,e+.04,z0+.08,P.roofEdge);cub(xl,e-.18,z1-.08,xr,e+.04,z1+.06,P.roofEdge);
+}
+function ceiling(){
+ cub(0,BASE+H,0,W,BASE+H+.19,D,'#b9b6a9');
+ // staggered pale ceiling panels, remembered but approximate
+ for(let z=0;z<D;z+=2){let offset=(Math.round(z/2)%2)*2;for(let x=-offset;x<W;x+=4){let a=Math.max(0,x),b=Math.min(W,x+4);if(b>a)cub(a+.018,BASE+H-.018,z+.018,b-.018,BASE+H,Math.min(D,z+2)-.018,'#e9e6db')}}
+}
+function build(isAfter){
+ after=isAfter;mesh=[];obstacles=[];lines=[];mapRects=[];
+ cub(-100,-.22,-100,138,-.04,129,P.grass);cub(0,0,0,W,BASE-.055,D,P.foundation);
+ // Block seam accents on visible front and end.
+ for(let y=.45;y<BASE;y+=.52){cub(0,y,D,W,y+.018,D+.025,'#747670');cub(-.02,y,0,0,y+.018,D,'#747670');cub(W,y,0,W+.02,y+.018,D,'#747670')}
+ cub(0,BASE-.05,0,W,BASE+.006,D,P.linoleum);
+ roomRect(0,ARCH,BEDX,D,P.carpet,'Living');roomRect(BEDX,ARCH,W,D,P.bed,after?'Charlie':'Mom & Dad');
+ roomRect(BEDX,BATHEND,W,ARCH,after?'#6f7862':P.bed,after?'Mike':'Shared');
+ roomRect(BATHX,UTILITY,W,BATHEND,'#c6c9c2','Bath');
+ roomRect(RIGHT,0,W,REARROOM,'#bcb8af','Laundry');
+ roomRect(0,0,LEFT,after?UTILITY:REARROOM,after?P.bed:'#a9a49a',after?'Mom & Dad':'Storage');
+ roomRect(LEFT,0,RIGHT,UTILITY,P.linoleum,'Hall');
+ // Concealed, hypothetical utility zones are not walkable.
+ if(!after){roomRect(0,REARROOM,LEFT,UTILITY,'#a18d64','Void?');block(.15,REARROOM+.16,LEFT-.15,UTILITY-.16,'hypothetical void')}
+ roomRect(RIGHT,REARROOM,W,UTILITY,'#a18d64','Void?');block(RIGHT+.15,REARROOM+.16,W-.15,UTILITY-.16,'hypothetical void');
+ // floor seam lines for linoleum, subtle and sparse
+ for(let x=1;x<BEDX;x+=2){cub(x,BASE+.019,UTILITY,x+.012,BASE+.021,ARCH,'#c7bba2')}
+ for(let z=UTILITY+2;z<ARCH;z+=2){cub(0,BASE+.019,z,BEDX,BASE+.021,z+.012,'#c7bba2')}
+ // Exterior with front windows; unknown side/rear windows omitted for this draft.
+ wall(0,0,W,0,after?[[19.4,22.4,'door'],[30,33,'door']]:[],{exterior:true,side:'rear'});
+ wall(0,0,0,ARCH,[[13,16,'door']],{exterior:true,side:'left'});wall(0,ARCH,0,D,[],{exterior:true,side:'left',faces:{right:P.panel,left:P.siding}});
+ wall(W,0,W,D,[],{exterior:true,side:'right'});
+ wall(0,D,W,D,[[5,10,'window'],[17.5,20.5,'door'],[28,33,'window']],{exterior:true,side:'front',faces:{back:P.panel,front:P.siding}});
+ // Rear passage and utility walls.
+ wall(RIGHT,0,RIGHT,REARROOM,[[.45,3.05,'door']]);wall(RIGHT,REARROOM,W,REARROOM);
+ wall(RIGHT,REARROOM,RIGHT,UTILITY);wall(RIGHT,UTILITY,W,UTILITY);
+ if(after){wall(LEFT,0,LEFT,UTILITY,[[3.2,5.9,'door']]);wall(0,UTILITY,LEFT,UTILITY);wall(BATHX,UTILITY,BATHX,BATHEND,[[2.5,5.5,'door']]);wall(BEDX,BATHEND,W,BATHEND);}
+ else{
+ wall(LEFT,0,LEFT,REARROOM,[[.45,3.05,'door']]);wall(0,REARROOM,LEFT,REARROOM);wall(LEFT,REARROOM,LEFT,UTILITY);wall(0,UTILITY,LEFT,UTILITY);
+ wall(BATHX,UTILITY,BATHX,BATHEND);wall(BEDX,BATHEND,W,BATHEND,[[8.5,11.5,'door']]);
+ // Remembered bookcase, modeled as a simple placeholder facing the hall.
+ let x1=LEFT+.18,x2=LEFT+.60,z1=3.25,z2=5.86;
+ cub(x1,BASE,z1,x2,BASE+5.2,z2,P.wood);
+ for(let y=.35;y<5.2;y+=.95)cub(x2,BASE+y,z1,x2+.25,BASE+y+.10,z2,'#75573d');
+ cub(x2,BASE,z1,x2+.23,BASE+5.2,z1+.11,P.wood);cub(x2,BASE,z2-.11,x2+.23,BASE+5.2,z2,P.wood);block(x1,z1,x2+.23,z2,'bookcase');
+ cyl(11.4,12.55,BASE,BASE+H,.19,P.pole);block(11.2,12.35,11.6,12.75,'pole');
+ // Fireplace location confirmed; face and materials are only a placeholder.
+ let a=[35.3,BASE,BATHEND],b=[W,BASE,BATHEND],c=[W,BASE,BATHEND+2.7];
+ let A=[a[0],BASE+H,a[2]],B=[b[0],BASE+H,b[2]],C=[c[0],BASE+H,c[2]];
+ quad(a,A,C,c,P.brick,[-.707,0,.707]);tri(A,B,C,P.brick,[0,1,0]);block(35.3,BATHEND,W,BATHEND+2.7,'fireplace');
+ }
+ wall(BEDX,BATHEND,BEDX,ARCH,[[4.55,7.3,'door']]);wall(BEDX,ARCH,W,ARCH);wall(BEDX,ARCH,BEDX,D,[[5.35,8.1,'door']],{faces:{left:P.panel,right:P.wall}});
+ arch();porch();if(after){steps('rear',19.4,22.4);steps('rear',30,33)}
+ ceiling();roof();
+ // Plain surroundings intentionally; no historical yard added yet.
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);vcount=mesh.length/9;
+ document.getElementById('before').classList.toggle('active',!after);document.getElementById('after').classList.toggle('active',after);
+ reset('porch'); drawMap();
+}
+const VS='attribute vec3 aPos;attribute vec3 aNorm;attribute vec3 aColor;uniform mat4 uVP;uniform vec3 uEye;varying mediump vec3 vColor;void main(){float lam=max(0.0,dot(normalize(aNorm),normalize(vec3(-0.35,0.88,0.45))));vec3 c=aColor*(0.72+lam*0.28);float fog=smoothstep(14.0,46.0,distance(aPos,uEye));vColor=mix(c,vec3(.73,.81,.84),fog*.55);gl_Position=uVP*vec4(aPos,1.0);}';
+const FS='precision mediump float;varying mediump vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+function shader(type,s){let x=gl.createShader(type);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x}
+let program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,VS));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const ap=gl.getAttribLocation(program,'aPos'),an=gl.getAttribLocation(program,'aNorm'),ac=gl.getAttribLocation(program,'aColor'),uv=gl.getUniformLocation(program,'uVP'),ue=gl.getUniformLocation(program,'uEye');
+gl.enable(gl.DEPTH_TEST);gl.clearColor(.72,.82,.89,1);gl.disable(gl.CULL_FACE);
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+function perspective(fov,aspect,n,f){let t=1/Math.tan(fov/2);return new Float32Array([t/aspect,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0])}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function unit(a){let l=Math.hypot(...a)||1;return a.map(x=>x/l)}
+function dot(a,b){return a.reduce((s,x,i)=>s+x*b[i],0)}
+function viewFrom(eye,dir){let z=unit(dir.map(v=>-v)),x=unit(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
+function forward(){return[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]}
+function poseInverse(p,y){const c=Math.cos(y),s=Math.sin(y);return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,-c*p[0]+s*p[2],-p[1],-s*p[0]-c*p[2],1])}
+function rotateXZ(x,z,a){return[Math.cos(a)*x+Math.sin(a)*z,-Math.sin(a)*x+Math.cos(a)*z]}
+function toWorld(x,z){return[(x-W/2)*F,(z-D/2)*F]}
+function toFeet(x,z){return[x/F+W/2,z/F+D/2]}
+function surface(x,z){let [a,b]=toFeet(x,z);if(a>=0&&a<=W&&b>=0&&b<=36)return BASE*F;if(a<0&&a>=-2.4&&((b>=29.7&&b<=34.4)||(b>=13&&b<=16)))return BASE*F*Math.max(0,Math.min(1,(a+2.4)/2.4));if(after&&b<0&&b>=-2.4&&((a>=19.4&&a<=22.4)||(a>=30&&a<=33)))return BASE*F*Math.max(0,Math.min(1,(b+2.4)/2.4));return 0}
+function collides(x,z){let[a,b]=toFeet(x,z),radius=RADIUS/F;return obstacles.some(o=>a>o.x1-radius&&a<o.x2+radius&&b>o.z1-radius&&b<o.z2+radius)}
+function move(dx,dz,head=[0,0]){let nx=Math.max(-25,Math.min(25,position[0]+dx)),nz=Math.max(-25,Math.min(25,position[2]+dz));if(!collides(nx+head[0],position[2]+head[1]))position[0]=nx;if(!collides(position[0]+head[0],nz+head[1]))position[2]=nz}
+function reset(where){let [x,z]=where==='outside'?toWorld(19,62):toWorld(19,33.2);position=[x,surface(x,z),z];yaw=0;pitch=0;lastLocation='';updateLocation()}
+function locationAt(x,z){let [a,b]=toFeet(x,z);if(a<0||a>W||b<0||b>36)return'Outside';if(b>=D)return'Front porch';if(b<UTILITY){if(a<LEFT)return after?'Mom & Dad’s bedroom':b<REARROOM?'Storage room':'Concealed space';if(a>=RIGHT)return b<REARROOM?'Laundry room':'Concealed space';return 'Rear passage'}if(b<BATHEND&&a>=BATHX)return'Bathroom';if(b>=ARCH&&a>=BEDX)return after?'Charlie’s bedroom':'Mom & Dad’s bedroom';if(b>=BATHEND&&a>=BEDX)return after?'Mike’s bedroom':'Shared bedroom';if(b>=ARCH)return'Living room';if(b>=14.6)return'Dining room';return'Kitchen'}
+function updateLocation(){let s=locationAt(position[0],position[2]);if(s!==lastLocation){lastLocation=s;document.getElementById('location').textContent=s;document.getElementById('hint').textContent=s==='Front porch'?'Walk through the open front doorway':s==='Outside'?'Explore the house exterior':'You are in the '+s.toLowerCase()}}
+function render(vp,eye){gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(an);gl.enableVertexAttribArray(ac);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(ac,3,gl.FLOAT,false,36,24);gl.uniformMatrix4fv(uv,false,vp);gl.uniform3fv(ue,eye);gl.drawArrays(gl.TRIANGLES,0,vcount)}
+function resize(){let dpr=Math.min(2,devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}
+const map=document.getElementById('map'),ctx=map.getContext('2d');
+function drawMap(){if(!mapShown)return;const s=8.7,mx=34,mz=16;ctx.clearRect(0,0,map.width,map.height);ctx.fillStyle='#213b50';ctx.fillRect(0,0,map.width,map.height);let X=x=>mx+x*s,Z=z=>mz+z*s;
+ for(let r of mapRects){ctx.fillStyle=r.label==='Void?'?'#6b604b':'#2c4a5f';ctx.fillRect(X(r.x1),Z(r.z1),(r.x2-r.x1)*s,(r.z2-r.z1)*s);if(r.label){ctx.fillStyle='#d1e3e8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.label,X((r.x1+r.x2)/2),Z((r.z1+r.z2)/2),Math.max(20,(r.x2-r.x1)*s-3))}}
+ ctx.strokeStyle='#ddecec';ctx.lineWidth=2.2;for(let l of lines){ctx.beginPath();ctx.moveTo(X(l.x1),Z(l.z1));ctx.lineTo(X(l.x2),Z(l.z2));ctx.stroke()}
+ ctx.fillStyle='#c6d5d7';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('PORCH',X(W/2),Z(32.7));ctx.fillText('FRONT',X(W/2),Z(38));
+ let[a,b]=toFeet(position[0],position[2]);let px=X(a),pz=Z(b);if(px>7&&px<map.width-7&&pz>7&&pz<map.height-7){ctx.save();ctx.translate(px,pz);ctx.rotate(-yaw);ctx.fillStyle='#ffcf78';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(6,6);ctx.lineTo(0,3);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore()}
+}
+function frame(t){requestAnimationFrame(frame);if(session)return;let dt=Math.min(.05,(t-lastTime)*.001||0);lastTime=t;let k=x=>keys.has(x)||touchSet.has(x),dx=(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),dz=(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0);
+ if(dx||dz){let v=rotateXZ(dx,dz,yaw),speed=1.4*dt/Math.max(1,Math.hypot(dx,dz));move(v[0]*speed,v[1]*speed)}
+ position[1]=surface(position[0],position[2]);resize();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eye=[position[0],position[1]+1.63,position[2]];render(mul(perspective(70*Math.PI/180,canvas.width/canvas.height,.04,90),viewFrom(eye,forward())),eye);updateLocation();drawMap()
+}
+document.addEventListener('keydown',e=>{if(/^(Key[WASD]|Arrow)/.test(e.code)){keys.add(e.code);e.preventDefault()}});document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touchSet.clear()});
+let drag=false,lastX=0,lastY=0;canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);canvas.focus()});canvas.addEventListener('pointermove',e=>{if(drag&&!session){yaw-=(e.clientX-lastX)*.005;pitch=Math.max(-1.35,Math.min(1.35,pitch-(e.clientY-lastY)*.005));lastX=e.clientX;lastY=e.clientY}});for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>drag=false);
+document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touchSet.add(b.dataset.key)});for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touchSet.delete(b.dataset.key))});
+document.getElementById('before').onclick=()=>build(false);document.getElementById('after').onclick=()=>build(true);document.getElementById('porch').onclick=()=>reset('porch');document.getElementById('outside').onclick=()=>reset('outside');document.getElementById('mapToggle').onclick=()=>{mapShown=!mapShown;map.classList.toggle('hidden',!mapShown);document.getElementById('mapToggle').textContent=mapShown?'Hide':'Show';drawMap()};
+const vrBtn=document.getElementById('vr'),vrStatus=document.getElementById('vrstatus');
+async function checkVR(){try{if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')){vrBtn.disabled=false;vrBtn.textContent='Enter VR';vrStatus.textContent='Quest: choose a house version, then Enter VR. Left thumbstick moves; right thumbstick turns.'}else{vrBtn.disabled=true;vrBtn.textContent='Open on Quest for VR'}}catch(e){vrBtn.disabled=true;vrBtn.textContent='VR unavailable in this browser'}}
+async function startXR(){try{
+ if(session)return;let s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});session=s;
+ s.addEventListener('end',()=>{session=null;lastTime=0;vrBtn.disabled=false;vrBtn.textContent='Enter VR';vrStatus.textContent='Left thumbstick moves; right thumbstick turns.'});
+ await gl.makeXRCompatible();s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:false,depth:true,antialias:true})});
+ try{ref=await s.requestReferenceSpace('local-floor');xrFloor=true}catch{ref=await s.requestReferenceSpace('local');xrFloor=false}yaw=0;pitch=0;snapReady=true;lastTime=0;s.requestAnimationFrame(xrFrame)
+ }catch(e){vrStatus.textContent='Could not enter VR: '+(e.message||'headset or browser not ready');if(session){try{await session.end()}catch{}session=null}}}
+function stick(input){let a=input?.gamepad?.axes||[];return a.length>=4?[a[2]||0,a[3]||0]:[a[0]||0,a[1]||0]}
+function xrFrame(t,frame){let s=frame.session;if(s!==session)return;s.requestAnimationFrame(xrFrame);let pose=frame.getViewerPose(ref);if(!pose)return;let dt=Math.min(.05,(t-lastTime)*.001||0);lastTime=t;
+ let left=[...s.inputSources].find(i=>i.handedness==='left'&&i.gamepad)||[...s.inputSources].find(i=>i.handedness!=='right'&&i.gamepad),right=[...s.inputSources].find(i=>i.handedness==='right'&&i.gamepad);let [dx,dz]=stick(left),[turn]=stick(right);if(Math.abs(dx)<.16)dx=0;if(Math.abs(dz)<.16)dz=0;
+ let p=pose.transform.position,head=rotateXZ(p.x,p.z,yaw);let mat=pose.transform.matrix,face=unit([-mat[8],0,-mat[10]]),f=rotateXZ(face[0],face[2],yaw),rightVec=[-f[1],f[0]],speed=1.25*dt/Math.max(1,Math.hypot(dx,dz));
+ if(dx||dz)move((rightVec[0]*dx-f[0]*dz)*speed,(rightVec[1]*dx-f[1]*dz)*speed,head);
+ if(Math.abs(turn)>.65&&snapReady){let nex=yaw-Math.sign(turn)*Math.PI/6,nh=rotateXZ(p.x,p.z,nex);position[0]+=head[0]-nh[0];position[2]+=head[1]-nh[1];head=nh;yaw=nex;snapReady=false}else if(Math.abs(turn)<.25)snapReady=true;
+ position[1]=surface(position[0]+head[0],position[2]+head[1]);let yoff=xrFloor?0:1.63;let rig=[position[0],position[1]+yoff,position[2]],eye=[rig[0]+head[0],rig[1]+p.y,rig[2]+head[1]];let inverse=poseInverse(rig,yaw);
+ let layer=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ for(let v of pose.views){let vp=layer.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);render(mul(v.projectionMatrix,mul(v.transform.inverse.matrix,inverse)),eye)}
+}
+vrBtn.onclick=startXR;build(false);checkVR();requestAnimationFrame(frame);
+// Small read-only test interface to verify topology and movement in a desktop browser.
+window.mudForkTest={get state(){return {after,position:[...position],location:locationAt(position[0],position[2]),vertexCount:vcount}},collidesFeet(x,z){let p=toWorld(x,z);return collides(...p)},locationFeet(x,z){let p=toWorld(x,z);return locationAt(...p)},build,reset,feet(){return toFeet(position[0],position[2])}};
+</script>
+</body>
+</html>
